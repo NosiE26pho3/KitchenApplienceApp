@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Oven Simulation</title>
+    <style>
+        body { font-family: Arial; background: #222; color: white; text-align: center; }
+        .panel { background: rgba(255,255,255,0.1); padding: 20px; margin: 20px auto; width: 300px; border-radius: 15px; }
+        button { margin: 5px; padding: 8px 12px; cursor: pointer; border-radius: 5px; }
+        .start-btn { background: limegreen; }
+        .stop-btn { background: crimson; color: white; }
+        .emergency { background: darkred; color: white; font-size: 16px; padding: 10px 20px; }
+        canvas { margin-top: 10px; background: rgba(0,0,0,0.2); border-radius: 50%; }
+        input, select { margin:5px; padding:5px; border-radius:5px; border:none; }
+    </style>
+</head>
+<body>
+
+<h1>Oven</h1>
+<div class="panel">
+    Target: <input type="number" id="targetTemp" value="150" min="0" max="300">
+    Mode:
+    <select id="mode">
+        <option value="OFF">OFF</option>
+        <option value="BAKE">BAKE</option>
+        <option value="GRILL">GRILL</option>
+        <option value="BOTH">BOTH</option>
+    </select>
+    <br>
+    <button class="start-btn" onclick="startOven()">Start Oven</button>
+    <button class="stop-btn" onclick="stopOven()">Stop Oven</button>
+    <br>
+    <p id="ovenTemp">OFF</p>
+    <canvas id="ovenCircle" width="120" height="120"></canvas>
+    <br>
+    <button class="emergency" onclick="emergencyShutdown()">🚨 EMERGENCY</button>
+</div>
+
+<script>
+let currentTemp = 0;
+let targetTemp = 0;
+let mode = "OFF";
+let ovenInterval = null;
+let coolingInterval = null;
+
+function drawCircle(canvasId, percent, text) {
+    const canvas = document.getElementById(canvasId);
+    const ctx = canvas.getContext("2d");
+    const radius = canvas.width/2 - 10;
+    const center = canvas.width/2;
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    // background
+    ctx.beginPath();
+    ctx.arc(center, center, radius, 0, 2*Math.PI);
+    ctx.fillStyle = "rgba(255,255,255,0.1)";
+    ctx.fill();
+
+    // progress
+    ctx.beginPath();
+    ctx.arc(center, center, radius, -Math.PI/2, -Math.PI/2 + 2*Math.PI*percent/100);
+    ctx.strokeStyle = "lime";
+    ctx.lineWidth = 10;
+    ctx.stroke();
+
+    // text
+    ctx.fillStyle = "white";
+    ctx.font = "16px Arial";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, center, center);
+}
+
+function startOven() {
+    targetTemp = parseInt(document.getElementById("targetTemp").value);
+    mode = document.getElementById("mode").value;
+
+    if (isNaN(targetTemp) || targetTemp < 0 || targetTemp > 300) {
+        alert("Target temperature must be 0–300°C!");
+        return;
+    }
+    if (mode === "OFF") {
+        alert("Please select a valid mode (BAKE, GRILL, BOTH)!");
+        return;
+    }
+
+    // stop cooling if running
+    if (coolingInterval) {
+        clearInterval(coolingInterval);
+        coolingInterval = null;
+    }
+
+    if (ovenInterval) clearInterval(ovenInterval);
+
+    ovenInterval = setInterval(() => {
+        if (mode === "BAKE") currentTemp += 2;
+        if (mode === "GRILL") currentTemp += 3;
+        if (mode === "BOTH") currentTemp += 5;
+
+        if (currentTemp > targetTemp) currentTemp = targetTemp;
+
+        let percent = currentTemp / targetTemp * 100;
+        if(percent > 100) percent = 100;
+
+        document.getElementById("ovenTemp").innerText = `Current Temp: ${currentTemp}°C`;
+        drawCircle("ovenCircle", percent, `${currentTemp}°C`);
+
+        if (currentTemp >= targetTemp) {
+            clearInterval(ovenInterval);
+            ovenInterval = null;
+            document.getElementById("ovenTemp").innerText = `Target reached: ${currentTemp}°C`;
+            drawCircle("ovenCircle", 100, "Done");
+        }
+    }, 1000);
+}
+
+function startCooling() {
+    if (coolingInterval) return; // already cooling
+
+    coolingInterval = setInterval(() => {
+        if (currentTemp > 0) {
+            currentTemp -= 1;
+            let percent = currentTemp / targetTemp * 100;
+            if(percent < 0) percent = 0;
+            document.getElementById("ovenTemp").innerText = currentTemp > 0 ? `Current Temp: ${currentTemp}°C` : "OFF";
+            drawCircle("ovenCircle", percent, currentTemp > 0 ? `${currentTemp}°C` : "OFF");
+        } else {
+            clearInterval(coolingInterval);
+            coolingInterval = null;
+        }
+    }, 1000);
+}
+
+function stopOven() {
+    if (ovenInterval) {
+        clearInterval(ovenInterval);
+        ovenInterval = null;
+    }
+    startCooling(); // gradual cooling
+}
+
+function emergencyShutdown() {
+    // immediately stop heating and temperature
+    if (ovenInterval) {
+        clearInterval(ovenInterval);
+        ovenInterval = null;
+    }
+    if (coolingInterval) {
+        clearInterval(coolingInterval);
+        coolingInterval = null;
+    }
+    currentTemp = 0;
+    document.getElementById("ovenTemp").innerText = "OFF";
+    drawCircle("ovenCircle", 0, "OFF");
+}
+</script>
+<footer style="text-align:center; color: #888; margin-top: 20px; font-size: 12px;">
+    &copy; 2026 Nosipho Mamadi. Kitchen Appliances Simulation Project. All rights reserved.
+</footer>
+
+</body>
+</html>
