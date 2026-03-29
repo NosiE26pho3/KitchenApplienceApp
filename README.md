@@ -1,7 +1,7 @@
 ## Kitchen Appliances Simulation
 
-Owner: Nosipho Mamadi
-Year: 2026
+Owner: Nosipho Mamadi  
+Year: 2026  
 
 ## How to Run
 
@@ -9,12 +9,10 @@ Year: 2026
 2. Open a terminal and go to the backend folder.
 3. Run the backend.
 4. Open the frontend.
-- Open toaster.html and oven.html  in a browser.
-- Interact with the Toaster and Oven using the buttons.
+   - Open toaster.html and oven.html in a browser.
+   - Interact with the Toaster and Oven using the buttons.
 
 ## Notes
 - Stop button gradually cools the oven.
 - Emergency button immediately stops the appliance.
 - Target temperature for oven: 0–300°C
-
-
